@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Geoportal Guainía</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <h2>🌍 Geoportal del Departamento de Guainía</h2>
+  <div id="map"></div>
+
+  <!-- Contenedor de la leyenda -->
+  <div class="legend">
+    <h4>Leyenda</h4>
+    <div id="legend-content"></div>
+  </div>
+
+  <script>
+    // Inicializar mapa centrado en Guainía (coordenadas aproximadas)
+    var map = L.map("map").setView([2.6, -68.3], 7);
+
+    // Capa base de OpenStreetMap
+    var osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+    }).addTo(map);
+
+    // URL base del servicio WMS en GeoServer
+    var wmsUrl = "http://localhost:8080/geoserver/guainia/wms";
+
+    // --- Capas vectoriales publicadas en GeoServer ---
+    var guainiaLayer = L.tileLayer.wms(wmsUrl, {
+      layers: "guainia:guainia",
+      format: "image/png",
+      transparent: true,
+      attribution: "GeoServer - Guainía",
+    });
+
+    var mposLayer = L.tileLayer.wms(wmsUrl, {
+      layers: "guainia:mpos_guainia",
+      format: "image/png",
+      transparent: true,
+    });
+
+    var puntosLayer = L.tileLayer.wms(wmsUrl, {
+      layers: "guainia:puntos_administrativos",
+      format: "image/png",
+      transparent: true,
+    });
+
+    var drenajeLayer = L.tileLayer.wms(wmsUrl, {
+      layers: "guainia:drenaje_sencillo",
+      format: "image/png",
+      transparent: true,
+    });
+
+    var viasLayer = L.tileLayer.wms(wmsUrl, {
+      layers: "guainia:via",
+      format: "image/png",
+      transparent: true,
+    });
+
+    // Añadir capas iniciales
+    guainiaLayer.addTo(map);
+    mposLayer.addTo(map);
+    puntosLayer.addTo(map);
+
+    // Control de capas
+    var baseMaps = { "OpenStreetMap": osm };
+    var overlayMaps = {
+      "Guainía (departamento)": guainiaLayer,
+      "Municipios": mposLayer,
+      "Puntos administrativos": puntosLayer,
+      "Drenaje sencillo": drenajeLayer,
+      "Vías": viasLayer,
+    };
+
+    L.control.layers(baseMaps, overlayMaps, { collapsed: false }).addTo(map);
+    L.control.scale().addTo(map);
+
+    // --- Sincronizar leyenda con capas visibles ---
+    function updateLegend() {
+      var legend = document.getElementById("legend-content");
+      legend.innerHTML = "";
+
+      if (map.hasLayer(guainiaLayer)) {
+        legend.innerHTML += '<div><span style="background:#0a3d62;"></span> Límite departamental</div>';
+      }
+      if (map.hasLayer(mposLayer)) {
+        legend.innerHTML += '<div><span style="background:#2ecc71;"></span> Municipios</div>';
+      }
+      if (map.hasLayer(puntosLayer)) {
+        legend.innerHTML += '<div><span style="background:#9b59b6;"></span> Puntos administrativos</div>';
+      }
+      if (map.hasLayer(drenajeLayer)) {
+        legend.innerHTML += '<div><span style="background:#1E90FF;"></span> Drenaje sencillo</div>';
+      }
+      if (map.hasLayer(viasLayer)) {
+        legend.innerHTML += '<div><span style="background:#E74C3C;"></span> Vías</div>';
+    }
+
+    }
+
+    // Escuchar eventos de encendido/apagado de capas
+    map.on("overlayadd", updateLegend);
+    map.on("overlayremove", updateLegend);
+
+    // Mostrar leyenda inicial
+    updateLegend();
+  </script>
+</body>
+</html>

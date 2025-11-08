@@ -1,0 +1,4 @@
+# Ignorar los archivos sin comprimir
+data/
+# Permitir el ZIP comprimido
+!data.zip
